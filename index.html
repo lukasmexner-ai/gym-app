@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- connect-src 'none': Die Seite kann technisch nichts ins Internet senden. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- connect-src: Die Seite kann nur mit GitHub sprechen, sonst mit niemandem. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FBFBFB" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
@@ -81,8 +81,9 @@ textarea.gy-feld{width:100%;box-sizing:border-box;min-height:64px;resize:vertica
 <main id="app"></main>
 <script>
 "use strict";
-// Gym-Protokoll fürs Handy. Läuft ohne Internet und sendet nichts: Alle Daten liegen nur im
-// Speicher dieses Geräts (localStorage) und wandern als Text über die Zwischenablage.
+// Gym-Protokoll fürs Handy. Läuft ohne Internet, alles liegt zuerst im Speicher dieses Geräts.
+// Mit Schlüssel gleicht es sich über das eigene private GitHub-Projekt „gym-daten" mit dem Mac
+// ab, sonst als Text über die Zwischenablage.
 const KR=document.getElementById("app"),SPEICHER="gym-app-1";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const zz=(x,n=0)=>x==null||isNaN(x)?"—":Number(x).toLocaleString("de-DE",{maximumFractionDigits:n});
@@ -96,9 +97,31 @@ const b64aus=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.repla
 // S.plan = vom Mac eingefügt · S.eigene = hier eingetragene Trainings
 let S={plan:null,eigene:[]},VL={},GYTAGE=[],GL={einheiten:[],naechstes:{},geraete:{}};
 let gy=null,gyKnapp=false,meldung="",schlecht=false,speicherFehler=false,offlineBereit=false,datenAuf=false,trotzdem=false,letzterText="",letzteListe=[],letzteZeit="";
+let zugang="",abInfo="",abSchlecht=false,abNetz=true,abLaeuft=false,abUhr=0,privatOk=false;
 const steht=()=>false;                       // Stillstand und Kurven zeigt das Dashboard am Mac
 const gyUnten=u=>u.cue||u.note?`<details class="gy-verl"><summary>Technik</summary><div class="ziel">${esc([u.cue,u.note].filter(Boolean).join(" — "))}</div></details>`:"";
 
+function planNorm(P){
+  if(!P||P.vorlagen||!P.tage)return P||{};
+  const U=P.uebungen||{},V={};
+  Object.entries(P.tage).forEach(([k,t])=>{
+    const its=t.items||[];
+    const uebungen=its.filter(i=>!i.wu).map(i=>{
+      const u=U[i.id]||{name:i.id},m=String(i.sets||"").match(/^\s*([\d–-]+)\s*×\s*(.+)$/);
+      const wdh=m?m[2].trim():String(i.sets||""),r=wdh.match(/(\d+)(?:\s*[–-]\s*(\d+))?/);
+      const ziel=[i.rir?`RIR ${i.rir}`:"",i.pause?`Pause ${i.pause}`:"",i.ss?`⇄ ${i.ss}`:"",i.plus?"Plus":"",i.start?`Start ${i.start}`:""].filter(Boolean).join(" · ");
+      return{id:i.id,rir:i.rir||"",pause:i.pause||"",start:i.start||"",name:u.name,saetze:m?m[1]:"",wdh,von:r?+r[1]:null,bis:r?+(r[2]||r[1]):null,
+        optional:!!(i.opt||i.plus),plus:!!i.plus,power:i.rir==="frisch"||/sprung|sprünge|hops|jumps/i.test(u.name),ziel,cue:u.cue||"",note:u.note||""};});
+    const dm=String(t.dauer||"").match(/(\d+)/);
+    V[k.toLowerCase()]={art:"gym_"+k.toLowerCase(),titel:`${/^\d+$/.test(k)?"Tag "+k:k} · ${t.name}`,dauer_min:dm?+dm[1]:60,
+      hinweis:[t.wann,t.dauer?`Dauer ${t.dauer}`:"",(P.kuerzen||{})[k]?`Kürzen: ${(P.kuerzen[k]).join(", ")}`:""].filter(Boolean).join(" · "),
+      aufwaermen:its.filter(i=>i.wu).map(i=>`${(U[i.id]||{name:i.id}).name} ${i.sets||""}${i.opt?" (optional)":""}`).join(" · "),uebungen};});
+  const R=P.regeln||[],lauf=new Set(["Laufen kombinieren","Warnsignal","Entlasten","Ausfall","Später im Marathonblock"]);
+  const iso=/^\d{4}-\d{2}-\d{2}$/.test(String(P.start||""));
+  return{...P,start:iso?P.start:null,start_text:iso?"":String(P.start||""),vorlagen:V,phasen:[],
+    progression:R.filter(r=>!lauf.has(r[0])).map(r=>`${r[0]}: ${r[1]}`),
+    kombi_laufen:R.filter(r=>lauf.has(r[0])).map(r=>`${r[0]}: ${r[1]}`)};
+}
 const gz=x=>zz(x,2);
 const num=s=>{const x=parseFloat(String(s??"").replace(",","."));return isNaN(x)?null:x;};
 const geraet=id=>GL.geraete[id]||{art:"last",einheit:"kg",schritt:[2.5,5]};
@@ -180,7 +203,7 @@ function sichern(){try{localStorage.setItem(SPEICHER,JSON.stringify(S));speicher
 const hatSaetze=e=>Object.values(e.u).some(x=>x.saetze.some(s=>s.wdh>0));
 const alsEinheit=e=>({datum:e.datum,tag:e.tag,gefuehl:e.gefuehl||null,notiz:e.notiz||"",uebungen:Object.entries(e.u)
   .map(([id,x])=>({id,notiz:x.notiz||"",saetze:x.saetze.filter(s=>s.wdh>0).map(s=>({kg:s.kg||0,wdh:s.wdh}))})).filter(u=>u.saetze.length)});
-const offen=e=>hatSaetze(e)&&!(e.kopiert>=e.geaendert);
+const offen=e=>hatSaetze(e)&&!((zugang?e.gesendet:e.kopiert)>=e.geaendert);
 function aufbereiten(){const p=S.plan;VL=p?p.vorlagen:{};GYTAGE=["1","2","3"].filter(t=>VL[t]);
   const eig=S.eigene.filter(hatSaetze).map(alsEinheit),da=new Set(eig.map(e=>e.datum+e.tag));
   GL={naechstes:p?p.naechstes:{},geraete:p?p.geraete:{},
@@ -188,7 +211,9 @@ function aufbereiten(){const p=S.plan;VL=p?p.vorlagen:{};GYTAGE=["1","2","3"].fi
 
 function gyLaden(datum,t){
   const e=S.eigene.find(x=>x.datum===datum&&x.tag===t),m=GL.einheiten.find(x=>x.datum===datum&&x.tag===t);
-  gy=e?JSON.parse(JSON.stringify(e)):{datum,tag:t,gefuehl:m?m.gefuehl:null,notiz:m?m.notiz:"",u:{}};
+  gy=e?JSON.parse(JSON.stringify(e)):{datum,tag:t,gefuehl:m?m.gefuehl:null,notiz:m?m.notiz:"",u:{},
+    // Stand vom Mac, auf dem eine Änderung aufbaut. Daran erkennt der Mac, ob er gefahrlos ersetzen darf.
+    basis:m?{gefuehl:m.gefuehl,notiz:m.notiz,uebungen:m.uebungen}:null};
   if(!e&&m)m.uebungen.forEach(u=>{gy.u[u.id]={saetze:u.saetze.map(s=>({...s})),notiz:u.notiz||""};});
   VL[t].uebungen.forEach(u=>{if(gy.u[u.id])return;const l=historie(u.id,datum).pop(),n=parseInt(u.saetze,10)||3;
     gy.u[u.id]={saetze:Array.from({length:n},(_,i)=>({kg:mitKg(u.id)&&l?(l.saetze[i]||l.saetze[l.saetze.length-1]).kg:null,wdh:null})),notiz:""};});
@@ -197,17 +222,24 @@ function gyStart(){const h=heute(),dran=S.plan.termine.find(e=>e.datum===h&&VL[e
   gyLaden(h,da?da.tag:dran?dran.tag:l&&l.tag==="1"&&VL["2"]?"2":GYTAGE[0]);}
 // Jede Änderung liegt sofort im Gerätespeicher, es gibt kein „Speichern vergessen".
 function geaendert(){gy.geaendert=new Date().toISOString();meldung="";schlecht=false;
-  S.eigene=[...S.eigene.filter(e=>!(e.datum===gy.datum&&e.tag===gy.tag)),JSON.parse(JSON.stringify(gy))];sichern();aufbereiten();}
+  S.eigene=[...S.eigene.filter(e=>!(e.datum===gy.datum&&e.tag===gy.tag)),JSON.parse(JSON.stringify(gy))];sichern();aufbereiten();abBald(45);}
 function gyStand(){const el=KR.querySelector("#gy-stand");if(!el)return;
   const us=VL[gy.tag].uebungen,da=us.filter(u=>gy.u[u.id].saetze.some(s=>s.wdh>0)).length,n=S.eigene.filter(offen).length;
-  const text=speicherFehler?"Speichern klappt nicht! Bitte jetzt übertragen.":meldung||(n?`${n} noch nicht übertragen`:S.eigene.some(hatSaetze)?"alles übertragen":"");
-  el.innerHTML=`<b>${da} von ${us.length}</b> Übungen<br><span class="ziel ${speicherFehler||schlecht?"gy-schlecht":""}">${esc(text)}</span>`;
-  KR.querySelector("#uebertragen").disabled=!S.eigene.some(hatSaetze);}
+  const text=speicherFehler?"Speichern klappt nicht! Bitte jetzt übertragen.":meldung||(abSchlecht||!abNetz?abInfo:n?`${n} noch nicht übertragen`:zugang?abInfo:S.eigene.some(hatSaetze)?"alles übertragen":"");
+  el.innerHTML=`<b>${da} von ${us.length}</b> Übungen<br><span class="ziel ${speicherFehler||schlecht||(!meldung&&abSchlecht)?"gy-schlecht":""}">${esc(text)}</span>`;
+  KR.querySelector("#uebertragen").disabled=!zugang&&!S.eigene.some(hatSaetze);
+  // Liste und „Entfernen" hier auffrischen, damit sie schon nach dem ersten Satz stimmen.
+  const eig=S.eigene.filter(hatSaetze).sort((a,b)=>a.datum<b.datum?1:-1);
+  KR.querySelector("#eigene").innerHTML=eig.length?`<div class="tk"><h3>Trainings auf diesem Handy</h3><ul class="liste">${eig.map(e=>`<li><div>${esc(dk(e.datum))} · Tag ${esc(e.tag)}<div class="ziel">${alsEinheit(e).uebungen.length} Übungen · ${offen(e)?"noch nicht übertragen":"übertragen"}</div></div><button type="button" class="kb" data-auf="${e.datum}|${e.tag}"${VL[e.tag]?"":" disabled"}>Öffnen</button></li>`).join("")}</ul></div>`:"";
+  KR.querySelector("#weg").hidden=!eig.some(e=>e.datum===gy.datum&&e.tag===gy.tag);
+  const i=KR.querySelector("#ab-info");if(i&&abInfo){i.textContent=abInfo;i.classList.toggle("gy-schlecht",abSchlecht);}}
 
 // ---- Plan vom Mac ----
 const zahl=x=>x==null||isNaN(+x)?null:+x,idOk=x=>/^[A-Za-z0-9_-]{1,40}$/.test(String(x)),tagOk=t=>/^[123]$/.test(String(t)),datOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d));
 // Nur bekannte Felder in der erwarteten Form übernehmen.
 function planSauber(p){
+  // Fassung 2 kommt über GitHub und enthält den Plan im Rohformat.
+  if(p&&p.v===2){const n=planNorm(p.plan);p={...p,v:1,vorlagen:n.vorlagen,kuerzen:n.kuerzen};}
   if(!p||p.v!==1||!p.vorlagen)throw new Error("form");
   const vorlagen={},geraete={},naechstes={},kuerzen={};
   Object.entries(p.vorlagen).filter(([t])=>tagOk(t)).forEach(([t,v])=>{vorlagen[t]={titel:String(v.titel||""),aufwaermen:String(v.aufwaermen||""),
@@ -233,7 +265,52 @@ function planEinfuegen(text){
   if(gy&&VL[gy.tag])gyLaden(gy.datum,gy.tag);else gyStart();
   meldung="Plan übernommen";datenAuf=false;zeichnen();scrollTo(0,0);return"";}
 
-// ---- Trainings zum Mac ----
+// ---- Automatischer Abgleich über das private Projekt gym-daten ----
+const API="https://api.github.com",ZUGANG="gym-app-schluessel";
+// Besitzer steht in der Adresse der Seite: <name>.github.io
+const projekt=()=>`${API}/repos/${location.hostname.split(".")[0]}/gym-daten`;
+async function gh(pfad="",body){const ab=new AbortController(),uhr=setTimeout(()=>ab.abort(),20000);
+  try{const r=await fetch(projekt()+pfad,{method:body?"PUT":"GET",body:body?JSON.stringify(body):undefined,cache:"no-store",signal:ab.signal,referrerPolicy:"no-referrer",
+      headers:{Authorization:"Bearer "+zugang,Accept:"application/vnd.github+json"}});
+    if(!r.ok){const e=new Error("HTTP "+r.status);e.status=r.status;throw e;}return await r.json();}
+  finally{clearTimeout(uhr);}}
+async function ghSchreiben(pfad,obj,sha){const b=s=>({message:"Vom Handy",content:b64ein(obj),...(s?{sha:s}:{})});
+  try{return(await gh("/contents/"+pfad,b(sha))).content.sha;}
+  catch(e){if(e.status!==409&&e.status!==422)throw e;   // Datei gibt es schon in anderer Fassung
+    const da=await gh("/contents/"+pfad);return(await gh("/contents/"+pfad,b(da.sha))).content.sha;}}
+const abFehler=e=>e.privat?"gym-daten ist öffentlich. Es wird nichts gesendet.":e.status===401?"Schlüssel ungültig oder abgelaufen. Unten „Verbindung trennen“ und mit neuem Schlüssel verbinden.":e.status===403||e.status===404?"Der Schlüssel darf nicht auf gym-daten zugreifen.":e.status?"GitHub meldet einen Fehler. Neuer Versuch später.":"Kein Netz. Wird später gesendet.";
+async function privatPruefen(){if(privatOk)return;if(!(await gh()).private){const e=new Error();e.privat=true;throw e;}privatOk=true;}
+function abBald(s){if(!zugang)return;clearTimeout(abUhr);abUhr=setTimeout(abgleich,s*1000);}
+async function abgleich(){
+  if(!zugang||abLaeuft)return;abLaeuft=true;clearTimeout(abUhr);
+  try{await privatPruefen();
+    for(const e of S.eigene.filter(offen)){const x=alsEinheit(e);
+      if(x.uebungen.some(u=>fehltGewicht(u.id,e.u[u.id].saetze)))continue;   // erst schicken, wenn das Gewicht da ist
+      const k=e.datum+e.tag,zeit=e.geaendert,sha=await ghSchreiben(`trainings/${e.datum}-${e.tag}.json`,{v:1,einheit:x,basis:e.basis||null},e.sha);
+      // Während des Sendens kann weitergetippt worden sein: nur diese Fassung gilt als gesendet.
+      [...S.eigene,gy].forEach(z=>{if(z&&z.datum+z.tag===k){z.sha=sha;z.gesendet=zeit;}});sichern();}
+    let neu=null;try{neu=await gh("/contents/plan.json");}catch(e){if(e.status!==404)throw e;}
+    const p=neu&&b64aus(neu.content);
+    if(p&&(!S.plan||p.stand!==S.plan.stand)){
+      if(S.plan&&/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName))setTimeout(()=>abBald(20),0);   // nicht mitten ins Tippen
+      else{const s=planSauber(p),g=p.gesehen||{};S.plan=s;
+        // Erst wenn der Mac genau diese Fassung bestätigt, gilt sein Stand.
+        S.eigene=S.eigene.filter(e=>offen(e)||!e.sha||g[`${e.datum}-${e.tag}.json`]!==e.sha);
+        sichern();aufbereiten();const y=scrollY,m=meldung;if(gy&&VL[gy.tag])gyLaden(gy.datum,gy.tag);else gyStart();meldung=m;zeichnen();scrollTo(0,y);}}
+    abInfo=p||S.plan?`Abgeglichen um ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}`:"Verbunden. Der Mac hat noch keinen Plan geschickt, das dauert bis zu zehn Minuten.";abSchlecht=false;abNetz=true;}
+  catch(e){abInfo=abFehler(e);abSchlecht=!!(e.status||e.privat);abNetz=abSchlecht;}
+  finally{abLaeuft=false;}
+  if(gy)gyStand();else{const i=KR.querySelector("#ab-info");if(i)i.textContent=abInfo;}}
+async function verbinden(){const f=KR.querySelector("#schluessel"),z=KR.querySelector("#ab-info"),alt=zugang,t=f.value.trim();if(!t){z.textContent="Bitte zuerst den Schlüssel einfügen.";return;}
+  z.textContent="verbindet …";zugang=t;privatOk=false;
+  // Einmal schreiben, damit ein Schlüssel ohne Schreibrecht sofort auffällt und nicht erst im Gym.
+  try{await privatPruefen();await ghSchreiben("handy.json",{v:1,verbunden:new Date().toISOString()});localStorage.setItem(ZUGANG,t);}
+  catch(e){zugang=alt;z.textContent=e.status||e.privat?abFehler(e):"Kein Netz. Bitte später noch einmal.";z.classList.add("gy-schlecht");return;}
+  f.value="";datenAuf=false;abInfo="Verbunden";abSchlecht=false;zeichnen();await abgleich();if(!S.plan)abBald(60);}
+const verbindenHtml=()=>zugang?`<p class="lz" id="ab-info">${esc(abInfo||"Verbunden")}</p><div class="gy-kopf"><button type="button" class="kb" id="ab-jetzt">Jetzt abgleichen</button><button type="button" class="gy-link" id="ab-trennen">Verbindung trennen</button></div>`:
+  `<p style="margin:0 0 8px">Einmal verbinden, danach läuft der Abgleich von selbst.</p><input type="password" class="gy-feld" id="schluessel" style="width:100%" autocomplete="off" placeholder="Schlüssel von GitHub" aria-label="Schlüssel von GitHub"><div style="margin-top:10px"><button type="button" class="kb voll" id="verbinden">Verbinden</button></div><p class="lz" id="ab-info" role="status"></p>`;
+
+// ---- Trainings zum Mac, von Hand ----
 async function uebertragen(){
   meldung="";schlecht=false;
   const grenze=iso(new Date(Date.now()-30*864e5));
@@ -257,15 +334,14 @@ function kopiertMerken(){S.eigene.forEach(e=>{if(!letzteListe.includes(e.datum+e
 // ---- Seite ----
 const appModus=()=>navigator.standalone===true||matchMedia("(display-mode:standalone)").matches;
 const istIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
-const einfuegenHtml=()=>`<button type="button" class="kb ${S.plan?"":"voll"}" id="plan-einfuegen">Plan einfügen</button>
+const einfuegenHtml=()=>`<button type="button" class="kb" id="plan-einfuegen">Plan einfügen</button>
   <textarea class="gy-feld" id="plan-text" style="margin-top:10px" placeholder="Oder den Text vom Mac hier einfügen" aria-label="Text vom Mac"></textarea><p class="lz gy-schlecht" id="plan-fehler" role="alert"></p>`;
 function zeichnen(){
   // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher, deshalb erst installieren.
   if(istIOS&&!appModus()&&!trotzdem){KR.innerHTML=`<div class="tk"><h3>Gym einrichten</h3><ol class="schritte"><li>Unten in Safari auf <b>Teilen</b> tippen.</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li>Die App <b>Gym</b> von dort öffnen und den Plan einfügen.</li></ol><p class="hinweis">Safari und die App speichern getrennt. Trage deshalb nur in der App ein.</p><button type="button" class="gy-link" id="trotzdem">Trotzdem im Browser öffnen</button></div>`;return;}
-  if(!S.plan){KR.innerHTML=`<div class="tk"><h3>Gym</h3><p style="margin-top:0">Am Mac im Dashboard: Reiter „Gym“ → „Handy“ → <b>Fürs Handy kopieren</b>. Dann hier:</p>${einfuegenHtml()}<p class="hinweis" id="offline"></p></div>`;offlineZeigen();return;}
+  if(!S.plan){KR.innerHTML=`<div class="tk"><h3>Gym</h3>${verbindenHtml()}<details class="gy-verl"><summary>Ohne Verbindung: Plan von Hand einfügen</summary><p>Am Mac im Dashboard: Reiter „Gym“ → „Handy“ → <b>Fürs Handy kopieren</b>. Dann hier:</p>${einfuegenHtml()}</details><p class="hinweis" id="offline"></p></div>`;offlineZeigen();return;}
   const v=VL[gy.tag],kurz=new Set(S.plan.kuerzen[gy.tag]||[]),da=u=>gy.u[u.id].saetze.some(s=>s.wdh>0);
   const termin=S.plan.termine.find(e=>e.datum===gy.datum&&e.tag===gy.tag&&e.notiz),us=v.uebungen.filter(u=>!(gyKnapp&&kurz.has(u.name)&&!da(u)));
-  const eig=S.eigene.filter(hatSaetze).sort((a,b)=>a.datum<b.datum?1:-1),hier=S.eigene.some(e=>e.datum===gy.datum&&e.tag===gy.tag&&hatSaetze(e));
   KR.innerHTML=`<div class="tk"><div class="gy-kopf"><div class="gy-tage" role="group" aria-label="Gym-Tag">${GYTAGE.map(t=>`<button type="button" data-tag="${t}" class="${t===gy.tag?"an":""}" aria-pressed="${t===gy.tag}">Tag ${t}</button>`).join("")}</div>
     <input type="date" class="gy-feld" id="datum" aria-label="Datum" value="${gy.datum}" max="${heute()}">${kurz.size?`<button type="button" class="kb" id="knapp" aria-pressed="${gyKnapp}">${gyKnapp?"✓ ":""}Wenig Zeit</button>`:""}</div>
     <div style="font-size:24px;font-weight:600;margin-top:12px;line-height:1.2">${esc(v.titel.replace(/^Tag \d+ · /,""))}</div>
@@ -275,10 +351,10 @@ function zeichnen(){
   <div class="gy-liste">${us.map(u=>`<div class="tk gy-u" data-gu="${u.id}">${uebungHtml(u)}</div>`).join("")}</div>
   <div class="tk" style="margin-top:14px"><h3>Wie war's?</h3><div class="gy-gef">${EMO.map((m,i)=>`<button type="button" data-gg="${i+1}" class="${gy.gefuehl===i+1?"an":""}" aria-label="Gefühl ${i+1} von 5" aria-pressed="${gy.gefuehl===i+1}">${m}</button>`).join("")}</div>
     <textarea class="gy-feld" id="notiz" maxlength="2000" style="margin-top:10px" placeholder="Technik, Muskelkater, was du ändern willst" aria-label="Notiz zum Training">${esc(gy.notiz)}</textarea>
-    ${hier?`<button type="button" class="gy-link" id="weg">Dieses Training vom Handy entfernen</button>`:""}</div>
-  ${eig.length?`<div class="tk"><h3>Trainings auf diesem Handy</h3><ul class="liste">${eig.map(e=>`<li><div>${esc(dk(e.datum))} · Tag ${esc(e.tag)}<div class="ziel">${alsEinheit(e).uebungen.length} Übungen · ${offen(e)?"noch nicht übertragen":"übertragen"}</div></div><button type="button" class="kb" data-auf="${e.datum}|${e.tag}"${VL[e.tag]?"":" disabled"}>Öffnen</button></li>`).join("")}</ul></div>`:""}
-  <details class="tk" id="daten"${datenAuf?" open":""}><summary class="lz">Abgleich mit dem Mac</summary><p class="lz" id="daten-info">Plan vom ${S.plan.stand?esc(new Date(S.plan.stand).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})):"—"}. Neu einfügen, wenn du am Mac Plan, Werte oder „Nächstes Mal“ geändert hast. Nicht Übertragenes bleibt dabei erhalten.</p>${einfuegenHtml()}<p class="hinweis" id="offline"></p></details>
-  <div class="gy-sichern"><div class="lz" id="gy-stand" aria-live="polite"></div><button type="button" class="kb voll" id="uebertragen">Übertragen</button></div>`;
+    <button type="button" class="gy-link" id="weg" hidden>Dieses Training vom Handy entfernen</button></div>
+  <div id="eigene"></div>
+  <details class="tk" id="daten"${datenAuf?" open":""}><summary class="lz">Abgleich mit dem Mac</summary><div style="margin-top:10px">${verbindenHtml()}</div><p class="lz" id="daten-info">Plan vom ${S.plan.stand?esc(new Date(S.plan.stand).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})):"—"}.</p><details class="gy-verl"><summary>Von Hand statt automatisch</summary><p class="lz">Plan vom Mac einfügen. Nicht Übertragenes bleibt dabei erhalten.</p>${einfuegenHtml()}${zugang?`<button type="button" class="kb" id="kopieren" style="margin-bottom:8px">Trainings kopieren</button>`:""}</details><p class="hinweis" id="offline"></p></details>
+  <div class="gy-sichern"><div class="lz" id="gy-stand" aria-live="polite"></div><button type="button" class="kb voll" id="uebertragen">${zugang?"Abgleichen":"Übertragen"}</button></div>`;
   gyStand();offlineZeigen();}
 function offlineZeigen(){const el=KR.querySelector("#offline");if(el)el.textContent=offlineBereit?"✓ Funktioniert ohne Internet.":"Offline noch nicht bereit. Einmal mit Internet öffnen und kurz warten.";}
 
@@ -289,12 +365,16 @@ KR.addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b
   else if(d.gg){gy.gefuehl=gy.gefuehl===+d.gg?null:+d.gg;geaendert();KR.querySelectorAll("[data-gg]").forEach(x=>{const an=+x.dataset.gg===gy.gefuehl;x.classList.toggle("an",an);x.setAttribute("aria-pressed",an);});gyStand();}
   else if(b.id==="knapp"){gyKnapp=!gyKnapp;zeichnen();}
   else if(b.id==="trotzdem"){trotzdem=true;zeichnen();}
-  else if(b.id==="uebertragen")uebertragen();
+  else if(b.id==="uebertragen"&&!zugang||b.id==="kopieren")uebertragen();
+  else if(b.id==="uebertragen"||b.id==="ab-jetzt"){const f=S.eigene.filter(hatSaetze).find(e=>Object.entries(e.u).some(([id,x])=>fehltGewicht(id,x.saetze)));
+    meldung="gleicht ab …";schlecht=false;if(gy)gyStand();await abgleich();meldung=f?`${dk(f.datum)}: Es fehlt noch ein Gewicht`:"";schlecht=!!f;if(gy)gyStand();}
+  else if(b.id==="verbinden"){b.disabled=true;await verbinden();b.disabled=false;}
+  else if(b.id==="ab-trennen"){if(!confirm("Verbindung trennen? Deine Trainings bleiben auf dem Handy."))return;zugang="";privatOk=false;abInfo="";abSchlecht=false;localStorage.removeItem(ZUGANG);zeichnen();}
   else if(b.id==="teilen"){try{await navigator.share({text:letzterText});kopiertMerken();gyStand();}catch(e){}}
   else if(b.id==="plan-einfuegen"){const f=KR.querySelector("#plan-text"),z=KR.querySelector("#plan-fehler");let t;
     try{t=await navigator.clipboard.readText();}catch(e){f.focus();z.textContent="Bitte lange ins Feld tippen und „Einsetzen“ wählen.";return;}
     z.textContent=planEinfuegen(t);}
-  else if(b.id==="weg"){if(!confirm(offen(gy)?"Dieses Training ist noch nicht übertragen. Endgültig vom Handy entfernen?":"Dieses Training vom Handy entfernen? Am Mac bleibt es."))return;
+  else if(b.id==="weg"){if(!confirm(offen(gy)&&!gy.sha?"Dieses Training ist noch nicht übertragen. Endgültig vom Handy entfernen?":"Dieses Training vom Handy entfernen? Am Mac bleibt es."))return;
     S.eigene=S.eigene.filter(e=>!(e.datum===gy.datum&&e.tag===gy.tag));sichern();aufbereiten();gyLaden(gy.datum,gy.tag);zeichnen();scrollTo(0,0);}});
 KR.addEventListener("input",ev=>{const t=ev.target;if(satzEingabe(t))return;
   if(t.id==="notiz"){gy.notiz=t.value;geaendert();gyStand();}
@@ -306,7 +386,11 @@ KR.addEventListener("toggle",ev=>{if(ev.target.id==="daten")datenAuf=ev.target.o
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||!gy||!S.plan||gy.datum===heute())return;
   if(Date.now()-Date.parse(gy.geaendert||0)>3*36e5){gyStart();zeichnen();}});
 
-laden();if(S.plan)gyStart();zeichnen();
+// iPhones senden nicht im Hintergrund, deshalb bei jedem Öffnen, Weglegen und bei neuem Netz.
+document.addEventListener("visibilitychange",abgleich);addEventListener("online",abgleich);
+
+try{zugang=localStorage.getItem(ZUGANG)||"";}catch(e){}
+laden();if(S.plan)gyStart();zeichnen();abgleich();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.ready.then(()=>{offlineBereit=true;offlineZeigen();});}
 </script>
