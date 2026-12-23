@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- connect-src 'none': Die Seite kann technisch nichts ins Internet senden. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FBFBFB" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gym</title>
+<style>
+:root{color-scheme:light dark;--bg:#FBFBFB;--flaeche:#FFFFFF;--flaeche2:#F2F2F2;--linie:#EBEBEB;--text:#111111;--text2:#5C5C5C;
+  --warm:#C2410C;--auf-warm:#FFFFFF;--rot:#C62828;--gelb:#9A6B00;--gruen:#1E8A45;--schrift:system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#000000;--flaeche:#121212;--flaeche2:#1C1C1C;--linie:rgba(255,255,255,.10);--text:#F5F5F5;--text2:#AEAEAE;
+  --warm:#D97757;--auf-warm:#000000;--rot:#E05555;--gelb:#E0B23C;--gruen:#3FBF6A}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--schrift);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+#app{max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 12px 0}
+button,input,textarea{font-family:var(--schrift);touch-action:manipulation}
+:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+.tk{background:var(--flaeche);border:1px solid var(--linie);border-radius:18px;padding:14px 12px;margin-bottom:14px}
+.tk h3{margin:0 0 10px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);font-weight:600}
+.lz{color:var(--text2);font-size:13.5px}.ziel{color:var(--text2);font-size:12.5px}
+.hinweis{font-size:13px;color:var(--text2);margin-top:8px}
+.kr-hoch{color:var(--gruen);font-weight:600}
+.kb{appearance:none;border:0;background:var(--flaeche2);color:var(--text);border-radius:999px;padding:11px 16px;font:15px var(--schrift);cursor:pointer}
+.kb.voll{background:var(--warm);color:var(--auf-warm);font-weight:600}.kb:disabled{opacity:.45}
+.liste{list-style:none;margin:0;padding:0}.liste li{border-top:1px solid var(--linie);padding:9px 2px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14.5px}
+.liste li:first-child{border-top:0}
+ol.schritte{margin:0;padding-left:20px}ol.schritte li{margin:6px 0}
+.gy-kopf{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gy-tage{display:flex;background:var(--flaeche2);border-radius:999px;padding:3px}
+.gy-tage button{appearance:none;border:0;background:none;color:var(--text2);border-radius:999px;padding:9px 16px;font-size:14.5px;cursor:pointer}
+.gy-tage button.an{background:var(--text);color:var(--bg);font-weight:600}
+.gy-feld{font-size:16px;background:var(--flaeche2);color:var(--text);border:1px solid var(--linie);border-radius:10px;padding:8px 10px}
+textarea.gy-feld{width:100%;box-sizing:border-box;min-height:64px;resize:vertical}
+.gy-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start}
+.gy-liste .tk{margin:0}
+.gy-u h4{margin:0;font-size:16.5px;font-weight:600}
+.gy-u .oben{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gy-info{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13.5px;margin:9px 0 4px}
+.gy-info dt{color:var(--text2)}.gy-info dd{margin:0}
+.gy-link{appearance:none;border:0;background:none;color:var(--text2);text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-size:13px;cursor:pointer}
+.gy-satz{display:grid;grid-template-columns:18px 1.15fr 1fr;gap:8px;align-items:center;padding:5px 0}
+.gy-satz .nr{color:var(--text2);font-size:13px}
+.gy-satz.voll .nr{color:var(--gruen);font-weight:700}
+.gy-st{display:flex;align-items:stretch;background:var(--flaeche2);border-radius:12px;overflow:hidden;height:44px}
+.gy-st button{appearance:none;border:0;background:none;color:var(--text);width:38px;flex:none;font-size:20px;cursor:pointer}
+.gy-st button:active{background:var(--linie)}
+.gy-st input{flex:1;min-width:0;width:100%;border:0;background:none;color:var(--text);text-align:center;font-size:17px;font-weight:600;padding:0}
+.gy-st input::placeholder{color:var(--text2);opacity:.55;font-weight:400}
+.gy-spalten{display:grid;grid-template-columns:18px 1.15fr 1fr;gap:8px;font-size:11.5px;color:var(--text2);text-align:center;margin-top:8px}
+.gy-fuss{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+.gy-gef{display:flex;gap:6px}
+.gy-gef button{appearance:none;border:1px solid var(--linie);background:var(--flaeche2);border-radius:12px;font-size:21px;width:46px;height:44px;cursor:pointer}
+.gy-gef button.an{border-color:var(--warm);background:var(--warm)}
+.gy-sichern{position:sticky;bottom:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--flaeche);border:1px solid var(--linie);border-radius:16px;padding:10px 14px;margin:14px 0}
+.gy-sichern .kb{padding:11px 20px;font-size:15px}
+#p-kraft .kb.voll{background:var(--warm);color:#000;font-weight:600}
+#p-kraft .kb:disabled{opacity:.45;cursor:default}
+.gy-schlecht{color:var(--rot)}
+.gy-steht{color:var(--gelb);font-weight:600}
+.gy-verl{font-size:13.5px}
+.gy-verl summary{cursor:pointer;color:var(--text2);padding:5px 0}
+
+.gy-liste{grid-template-columns:1fr}
+.gy-sichern{bottom:0;margin-bottom:0;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+// Gym-Protokoll fürs Handy. Läuft ohne Internet und sendet nichts: Alle Daten liegen nur im
+// Speicher dieses Geräts (localStorage) und wandern als Text über die Zwischenablage.
+const KR=document.getElementById("app"),SPEICHER="gym-app-1";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const zz=(x,n=0)=>x==null||isNaN(x)?"—":Number(x).toLocaleString("de-DE",{maximumFractionDigits:n});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const heute=()=>iso(new Date());
+const dk=s=>new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+const EMO=["😣","😕","😐","🙂","🤩"];
+const b64ein=o=>btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join(""));
+const b64aus=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s+/g,"")),c=>c.charCodeAt(0))));
+
+// S.plan = vom Mac eingefügt · S.eigene = hier eingetragene Trainings
+let S={plan:null,eigene:[]},VL={},GYTAGE=[],GL={einheiten:[],naechstes:{},geraete:{}};
+let gy=null,gyKnapp=false,meldung="",schlecht=false,speicherFehler=false,offlineBereit=false,datenAuf=false,trotzdem=false,letzterText="",letzteListe=[],letzteZeit="";
+const steht=()=>false;                       // Stillstand und Kurven zeigt das Dashboard am Mac
+const gyUnten=u=>u.cue||u.note?`<details class="gy-verl"><summary>Technik</summary><div class="ziel">${esc([u.cue,u.note].filter(Boolean).join(" — "))}</div></details>`:"";
+
+const gz=x=>zz(x,2);
+const num=s=>{const x=parseFloat(String(s??"").replace(",","."));return isNaN(x)?null:x;};
+const geraet=id=>GL.geraete[id]||{art:"last",einheit:"kg",schritt:[2.5,5]};
+const mitKg=id=>/last|hilfe/.test(geraet(id).art);
+// Alle Trainings mit dieser Übung, älteste zuerst; vor = nur vor diesem Datum.
+function historie(id,vor){return GL.einheiten.filter(e=>!vor||e.datum<vor)
+  .flatMap(e=>e.uebungen.filter(u=>u.id===id).map(u=>({datum:e.datum,saetze:u.saetze,notiz:u.notiz})));}
+function saetzeText(id,s){const g=geraet(id),w=s.map(x=>x.wdh).join("/");
+  if(g.art==="zeit")return w+" s";if(g.art==="koerper")return s.some(x=>x.kg)?`+${gz(s[0].kg)} kg × ${w}`:`${w} Wdh`;
+  const gleich=s.every(x=>x.kg===s[0].kg);
+  return gleich?`${gz(s[0].kg)} ${g.einheit} × ${w}`:s.map(x=>`${gz(x.kg)}×${x.wdh}`).join(" · ")+` ${g.einheit}`;}
+// Vorschlag fürs nächste Mal: die eigene Entscheidung zuerst, sonst doppelte Progression.
+function naechstes(u,vor){
+  const h=historie(u.id,vor),l=h[h.length-1],n=GL.naechstes[u.id],g=geraet(u.id);
+  if(n&&(!l||n.stand>=l.datum)&&(!vor||n.stand<vor))return{text:n.text||`${gz(n.kg)} ${g.einheit}`,kg:n.kg,eigen:true};
+  if(!l)return{text:u.start?`Start: ${u.start}`:"Gewicht testen"};
+  if(u.power)return{text:"Qualität, nicht steigern"};
+  const kg=l.saetze[l.saetze.length-1].kg,soll=parseInt(u.saetze,10)||l.saetze.length;
+  if(!l.saetze.every(s=>s.wdh>=u.bis))return{text:mitKg(u.id)?`${gz(kg)} ${g.einheit} halten, mehr Wdh (Ziel ${u.bis})`:`mehr ${g.art==="zeit"?"Sekunden":"Wdh"} (Ziel ${u.bis})`,kg:mitKg(u.id)?kg:null};
+  if(l.saetze.length<soll)return{text:`erst alle ${soll} Sätze schaffen`,kg:mitKg(u.id)?kg:null};
+  if(!mitKg(u.id))return{text:g.art==="zeit"?"länger halten":"oben angekommen: langsamer oder schwerere Variante",hoch:true};
+  const [a,b]=g.schritt;
+  if(g.art==="hilfe"){if(kg<=0)return{text:"ohne Hilfe geschafft: mehr Wdh",hoch:true};
+    const x=Math.max(0,kg-b),y=Math.max(0,kg-a);return{text:`weniger Hilfe: ${x===y?gz(x):gz(x)+"–"+gz(y)} kg`,kg:y,hoch:true};}
+  return{text:`schwerer: ${a===b?gz(kg+a):gz(kg+a)+"–"+gz(kg+b)} ${g.einheit}`,kg:kg+a,hoch:true};}
+
+function stepper(id,i,feld,wert,platz,name){return`<div class="gy-st"><button type="button" data-gs="${id}|${i}|${feld}|-1" aria-label="${name} weniger">−</button><input inputmode="decimal" autocomplete="off" data-gi="${id}|${i}|${feld}" value="${wert==null?"":gz(wert).replace(/\./g,"")}" placeholder="${platz??""}" aria-label="${name}"><button type="button" data-gs="${id}|${i}|${feld}|1" aria-label="${name} mehr">+</button></div>`;}
+function uebungHtml(u){
+  const x=gy.u[u.id],l=historie(u.id,gy.datum).pop(),n=naechstes(u,gy.datum),g=geraet(u.id),kg=mitKg(u.id);
+  const anders=n.kg!=null&&x.saetze.some(s=>!s.wdh&&s.kg!==n.kg);
+  return`<div class="oben"><h4 title="${esc([u.cue,u.note].filter(Boolean).join(" — "))}">${esc(u.name)}${u.optional?' <span class="ziel">optional</span>':""}</h4><span class="ziel" style="white-space:nowrap">${esc(u.saetze)} × ${esc(u.wdh)}</span></div>
+  ${u.rir||u.pause?`<div class="ziel">${[u.rir?(u.rir==="frisch"?"frisch":"RIR "+u.rir):"",u.pause?"Pause "+u.pause:""].filter(Boolean).map(esc).join(" · ")}</div>`:""}
+  <dl class="gy-info"><dt>Letztes Mal</dt><dd>${l?`<b>${esc(saetzeText(u.id,l.saetze))}</b> <span class="ziel">${esc(dk(l.datum))}</span>`:"—"}</dd>
+  <dt>Diesmal</dt><dd><span class="${n.hoch?"kr-hoch":""}">${esc(n.text)}</span>${n.eigen?' <span class="ziel">(deine Wahl)</span>':""}${steht(u.id)?' <span class="gy-steht">3× kein Fortschritt</span>':""}</dd></dl>
+  ${anders?`<button type="button" class="gy-link" data-gn="${u.id}|${n.kg}">${gz(n.kg)} kg in die offenen Sätze übernehmen</button>`:""}
+  <div class="gy-spalten"${kg?"":' style="grid-template-columns:18px 1fr"'}><span></span>${kg?`<span>${esc(g.einheit)}</span>`:""}<span>${g.art==="zeit"?"Sekunden":"Wdh"}${/Seite/.test(u.wdh)?" je Seite":""}</span></div>
+  ${x.saetze.map((s,i)=>`<div class="gy-satz ${s.wdh>0?"voll":""}"${kg?"":' style="grid-template-columns:18px 1fr"'}><span class="nr">${s.wdh>0?"✓":i+1}</span>${kg?stepper(u.id,i,"kg",s.kg,"kg",`Satz ${i+1} Gewicht`):""}${stepper(u.id,i,"wdh",s.wdh,l&&l.saetze[i]?l.saetze[i].wdh:u.von,`Satz ${i+1} ${g.art==="zeit"?"Sekunden":"Wiederholungen"}`)}</div>`).join("")}
+  <div class="gy-fuss"><button type="button" class="gy-link" data-gp="${u.id}">+ Satz</button>${x.saetze.length>1?`<button type="button" class="gy-link" data-gm="${u.id}">− Satz</button>`:""}<button type="button" class="gy-link" data-gt="${u.id}">Notiz</button></div>
+  ${x.notiz||x.notizAuf?`<input class="gy-feld" style="width:100%;box-sizing:border-box" data-gnotiz="${u.id}" maxlength="300" placeholder="z. B. einbeinig, Technik" aria-label="Notiz zu ${esc(u.name)}" value="${esc(x.notiz)}">`:""}
+  ${gyUnten(u)}`;}
+function uebungNeu(id){const el=KR.querySelector(`[data-gu="${id}"]`);if(el)el.innerHTML=uebungHtml(VL[gy.tag].uebungen.find(u=>u.id===id));gyStand();}
+// Nur Werte und Häkchen auffrischen, die Tasten bleiben stehen: würde die Karte beim Verlassen
+// eines Feldes neu gezeichnet, ginge der Tipp auf die nächste Taste ins Leere.
+function saetzeFrisch(id){const x=gy.u[id],el=KR.querySelector(`[data-gu="${id}"]`);if(!el)return;
+  el.querySelectorAll("[data-gi]").forEach(f=>{const [,i,feld]=f.dataset.gi.split("|"),v=x.saetze[+i][feld];f.value=v==null?"":gz(v).replace(/\./g,"");});
+  el.querySelectorAll(".gy-satz").forEach((z,i)=>{const da=x.saetze[i].wdh>0;z.classList.toggle("voll",da);z.querySelector(".nr").textContent=da?"✓":i+1;});
+  const n=el.querySelector("[data-gn]");if(n)n.hidden=!x.saetze.some(s=>!s.wdh&&s.kg!==+n.dataset.gn.split("|")[1]);
+  gyStand();}
+// Tasten und Felder einer Übungskarte; true = erledigt.
+function satzKlick(d){
+  if(d.gs){const [id,i,feld,r]=d.gs.split("|"),x=gy.u[id],s=x.saetze[+i],l=historie(id,gy.datum).pop(),u=VL[gy.tag].uebungen.find(z=>z.id===id);
+    if(feld==="wdh"){const schritt=geraet(id).art==="zeit"?5:1;
+      // Erster Tipp übernimmt die Wdh vom letzten Mal, danach zählt er hoch oder runter.
+      s.wdh=s.wdh==null?((l&&l.saetze[+i]?l.saetze[+i].wdh:u.von)||1):Math.max(0,s.wdh+r*schritt)||null;}
+    else kgSetzen(x,+i,Math.max(0,Math.round(((s.kg||0)+r*(geraet(id).schritt[0]===5?2.5:geraet(id).schritt[0]===1?.5:1))*100)/100));
+    geaendert();saetzeFrisch(id);return true;}
+  if(d.gn){const [id,kg]=d.gn.split("|");gy.u[id].saetze.forEach(s=>{if(!s.wdh)s.kg=+kg;});geaendert();uebungNeu(id);return true;}
+  if(d.gp){const s=gy.u[d.gp].saetze;if(s.length<12)s.push({kg:s.length?s[s.length-1].kg:null,wdh:null});geaendert();uebungNeu(d.gp);return true;}
+  if(d.gm){gy.u[d.gm].saetze.pop();geaendert();uebungNeu(d.gm);return true;}
+  if(d.gt){gy.u[d.gt].notizAuf=true;uebungNeu(d.gt);const f=KR.querySelector(`[data-gnotiz="${d.gt}"]`);if(f)f.focus();return true;}
+  return false;}
+// Gewicht ändern zieht die folgenden, noch offenen Sätze mit.
+function kgSetzen(x,i,kg){x.saetze.forEach((s,j)=>{if(j===i||(j>i&&!s.wdh))s.kg=kg;});}
+function satzEingabe(t){
+  if(t.dataset.gi){const [id,i,feld]=t.dataset.gi.split("|"),z=num(t.value),s=gy.u[id].saetze[+i];
+    if(feld==="kg")s.kg=z==null?null:Math.max(0,z);else s.wdh=z==null?null:Math.max(0,Math.round(z))||null;geaendert();gyStand();return true;}
+  if(t.dataset.gnotiz){gy.u[t.dataset.gnotiz].notiz=t.value;geaendert();gyStand();return true;}
+  return false;}
+function satzFertig(t){if(!t.dataset.gi)return false;
+  const [id,i,feld]=t.dataset.gi.split("|"),x=gy.u[id];if(feld==="kg")kgSetzen(x,+i,x.saetze[+i].kg);geaendert();saetzeFrisch(id);return true;}
+const fehltGewicht=(id,saetze)=>mitKg(id)&&saetze.some(s=>s.wdh>0&&(s.kg==null||(!s.kg&&geraet(id).art==="last")));
+
+
+function laden(){let roh=null;try{roh=localStorage.getItem(SPEICHER);if(roh)S=JSON.parse(roh);}
+  // Unlesbares nie überschreiben, sondern beiseitelegen.
+  catch(e){try{if(roh)localStorage.setItem(SPEICHER+"-defekt",roh);}catch(x){}S={plan:null,eigene:[]};}
+  aufbereiten();}
+function sichern(){try{localStorage.setItem(SPEICHER,JSON.stringify(S));speicherFehler=false;}catch(e){speicherFehler=true;}}
+const hatSaetze=e=>Object.values(e.u).some(x=>x.saetze.some(s=>s.wdh>0));
+const alsEinheit=e=>({datum:e.datum,tag:e.tag,gefuehl:e.gefuehl||null,notiz:e.notiz||"",uebungen:Object.entries(e.u)
+  .map(([id,x])=>({id,notiz:x.notiz||"",saetze:x.saetze.filter(s=>s.wdh>0).map(s=>({kg:s.kg||0,wdh:s.wdh}))})).filter(u=>u.saetze.length)});
+const offen=e=>hatSaetze(e)&&!(e.kopiert>=e.geaendert);
+function aufbereiten(){const p=S.plan;VL=p?p.vorlagen:{};GYTAGE=["1","2","3"].filter(t=>VL[t]);
+  const eig=S.eigene.filter(hatSaetze).map(alsEinheit),da=new Set(eig.map(e=>e.datum+e.tag));
+  GL={naechstes:p?p.naechstes:{},geraete:p?p.geraete:{},
+    einheiten:[...(p?p.einheiten:[]).filter(e=>!da.has(e.datum+e.tag)),...eig].sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:0)};}
+
+function gyLaden(datum,t){
+  const e=S.eigene.find(x=>x.datum===datum&&x.tag===t),m=GL.einheiten.find(x=>x.datum===datum&&x.tag===t);
+  gy=e?JSON.parse(JSON.stringify(e)):{datum,tag:t,gefuehl:m?m.gefuehl:null,notiz:m?m.notiz:"",u:{}};
+  if(!e&&m)m.uebungen.forEach(u=>{gy.u[u.id]={saetze:u.saetze.map(s=>({...s})),notiz:u.notiz||""};});
+  VL[t].uebungen.forEach(u=>{if(gy.u[u.id])return;const l=historie(u.id,datum).pop(),n=parseInt(u.saetze,10)||3;
+    gy.u[u.id]={saetze:Array.from({length:n},(_,i)=>({kg:mitKg(u.id)&&l?(l.saetze[i]||l.saetze[l.saetze.length-1]).kg:null,wdh:null})),notiz:""};});
+  meldung="";schlecht=false;}
+function gyStart(){const h=heute(),dran=S.plan.termine.find(e=>e.datum===h&&VL[e.tag]),da=S.eigene.find(e=>e.datum===h&&VL[e.tag]&&hatSaetze(e)),l=GL.einheiten.filter(e=>e.tag!=="3").pop();
+  gyLaden(h,da?da.tag:dran?dran.tag:l&&l.tag==="1"&&VL["2"]?"2":GYTAGE[0]);}
+// Jede Änderung liegt sofort im Gerätespeicher, es gibt kein „Speichern vergessen".
+function geaendert(){gy.geaendert=new Date().toISOString();meldung="";schlecht=false;
+  S.eigene=[...S.eigene.filter(e=>!(e.datum===gy.datum&&e.tag===gy.tag)),JSON.parse(JSON.stringify(gy))];sichern();aufbereiten();}
+function gyStand(){const el=KR.querySelector("#gy-stand");if(!el)return;
+  const us=VL[gy.tag].uebungen,da=us.filter(u=>gy.u[u.id].saetze.some(s=>s.wdh>0)).length,n=S.eigene.filter(offen).length;
+  const text=speicherFehler?"Speichern klappt nicht! Bitte jetzt übertragen.":meldung||(n?`${n} noch nicht übertragen`:S.eigene.some(hatSaetze)?"alles übertragen":"");
+  el.innerHTML=`<b>${da} von ${us.length}</b> Übungen<br><span class="ziel ${speicherFehler||schlecht?"gy-schlecht":""}">${esc(text)}</span>`;
+  KR.querySelector("#uebertragen").disabled=!S.eigene.some(hatSaetze);}
+
+// ---- Plan vom Mac ----
+const zahl=x=>x==null||isNaN(+x)?null:+x,idOk=x=>/^[A-Za-z0-9_-]{1,40}$/.test(String(x)),tagOk=t=>/^[123]$/.test(String(t)),datOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d));
+// Nur bekannte Felder in der erwarteten Form übernehmen.
+function planSauber(p){
+  if(!p||p.v!==1||!p.vorlagen)throw new Error("form");
+  const vorlagen={},geraete={},naechstes={},kuerzen={};
+  Object.entries(p.vorlagen).filter(([t])=>tagOk(t)).forEach(([t,v])=>{vorlagen[t]={titel:String(v.titel||""),aufwaermen:String(v.aufwaermen||""),
+    uebungen:v.uebungen.filter(u=>idOk(u.id)).map(u=>({id:u.id,name:String(u.name),saetze:String(u.saetze||""),wdh:String(u.wdh||""),von:zahl(u.von),bis:zahl(u.bis),
+      optional:!!u.optional,power:!!u.power,rir:String(u.rir||""),pause:String(u.pause||""),start:String(u.start||""),cue:String(u.cue||""),note:String(u.note||"")}))};
+    kuerzen[t]=((p.kuerzen||{})[t]||[]).map(String);});
+  if(!Object.values(vorlagen).some(v=>v.uebungen.length))throw new Error("leer");
+  Object.entries(p.geraete||{}).filter(([k])=>idOk(k)).forEach(([k,g])=>{geraete[k]={art:/^(last|hilfe|koerper|zeit)$/.test(g.art)?g.art:"last",einheit:String(g.einheit||"kg"),schritt:(g.schritt||[2.5,5]).map(Number)};});
+  Object.entries(p.naechstes||{}).filter(([k])=>idOk(k)).forEach(([k,n])=>{naechstes[k]={kg:zahl(n.kg),text:String(n.text||""),stand:String(n.stand||"")};});
+  return{stand:String(p.stand||""),vorlagen,kuerzen,geraete,naechstes,
+    termine:(p.termine||[]).filter(e=>datOk(e.datum)&&tagOk(e.tag)).map(e=>({datum:e.datum,tag:String(e.tag),notiz:String(e.notiz||"")})),
+    einheiten:(p.einheiten||[]).filter(e=>datOk(e.datum)&&tagOk(e.tag)).map(e=>({datum:e.datum,tag:String(e.tag),gefuehl:zahl(e.gefuehl),notiz:String(e.notiz||""),
+      uebungen:e.uebungen.filter(u=>idOk(u.id)&&u.saetze.length).map(u=>({id:u.id,notiz:String(u.notiz||""),saetze:u.saetze.map(s=>({kg:+s.kg||0,wdh:+s.wdh||0}))}))}))};}
+function planEinfuegen(text){
+  const m=String(text).match(/GYM-PLAN:([A-Za-z0-9+/=\s]+):ENDE/);
+  if(!m)return/GYM-TRAINING:/.test(text)?"Das ist der Text aus dieser App. Hier gehört der Text vom Mac hinein („Fürs Handy kopieren“).":"Das ist nicht der vollständige Text vom Mac. Dort im Reiter „Gym“ noch einmal „Fürs Handy kopieren“ drücken.";
+  let p;try{p=planSauber(b64aus(m[1]));}catch(e){return"Der Text ist beschädigt. Bitte am Mac noch einmal kopieren.";}
+  S.plan=p;
+  // Was sicher am Mac angekommen ist, braucht hier keine zweite Kopie. Nicht Übertragenes bleibt immer.
+  const amMac=new Set(p.einheiten.map(e=>e.datum+e.tag));
+  S.eigene=S.eigene.filter(e=>offen(e)||!amMac.has(e.datum+e.tag));
+  sichern();aufbereiten();
+  if(gy&&VL[gy.tag])gyLaden(gy.datum,gy.tag);else gyStart();
+  meldung="Plan übernommen";datenAuf=false;zeichnen();scrollTo(0,0);return"";}
+
+// ---- Trainings zum Mac ----
+async function uebertragen(){
+  meldung="";schlecht=false;
+  const grenze=iso(new Date(Date.now()-30*864e5));
+  // Bereits Kopiertes der letzten 30 Tage geht noch einmal mit: Der Mac erkennt, was er schon hat.
+  const l=S.eigene.filter(e=>hatSaetze(e)&&(offen(e)||e.datum>=grenze)).sort((a,b)=>a.datum<b.datum?-1:1);
+  for(const e of l)for(const [id,x] of Object.entries(e.u))if(fehltGewicht(id,x.saetze)){
+    const u=(VL[e.tag]||{uebungen:[]}).uebungen.find(z=>z.id===id);if(VL[e.tag]){gyLaden(e.datum,e.tag);zeichnen();}
+    meldung=`${dk(e.datum)}: Bei „${u?u.name:id}“ fehlt das Gewicht`;schlecht=true;gyStand();
+    const k=KR.querySelector(`[data-gu="${id}"]`);if(k)k.scrollIntoView({block:"start"});return;}
+  letzteZeit=new Date().toISOString();letzteListe=l.map(e=>e.datum+e.tag);
+  letzterText=`GYM-TRAINING:${b64ein({v:1,einheiten:l.map(alsEinheit)})}:ENDE`;
+  let ok=true;try{await navigator.clipboard.writeText(letzterText);}catch(e){ok=false;}
+  if(ok)kopiertMerken();
+  datenAuf=true;zeichnen();
+  const h=KR.querySelector("#daten-info");h.innerHTML=(ok?`<b>${l.length} ${l.length===1?"Training":"Trainings"} kopiert.</b> Am Mac im Reiter „Gym“ unter „Handy“ auf „Vom Handy einfügen“ drücken.`:"Kopieren ging nicht. Nimm „Teilen“ oder markiere den Text unten.")+
+    `<div class="gy-kopf" style="margin-top:10px">${navigator.share?`<button type="button" class="kb" id="teilen">Teilen (AirDrop, Notizen)</button>`:""}</div>${ok?"":`<textarea class="gy-feld" readonly style="margin-top:10px" aria-label="Text für den Mac">${letzterText}</textarea>`}`;
+  KR.querySelector("#daten").scrollIntoView({block:"start"});}
+// Zeitpunkt des Kopierens, nicht des Teilens: Was danach geändert wurde, bleibt „nicht übertragen".
+function kopiertMerken(){S.eigene.forEach(e=>{if(!letzteListe.includes(e.datum+e.tag))return;e.kopiert=letzteZeit;if(gy&&gy.datum===e.datum&&gy.tag===e.tag)gy.kopiert=letzteZeit;});sichern();}
+
+// ---- Seite ----
+const appModus=()=>navigator.standalone===true||matchMedia("(display-mode:standalone)").matches;
+const istIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const einfuegenHtml=()=>`<button type="button" class="kb ${S.plan?"":"voll"}" id="plan-einfuegen">Plan einfügen</button>
+  <textarea class="gy-feld" id="plan-text" style="margin-top:10px" placeholder="Oder den Text vom Mac hier einfügen" aria-label="Text vom Mac"></textarea><p class="lz gy-schlecht" id="plan-fehler" role="alert"></p>`;
+function zeichnen(){
+  // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher, deshalb erst installieren.
+  if(istIOS&&!appModus()&&!trotzdem){KR.innerHTML=`<div class="tk"><h3>Gym einrichten</h3><ol class="schritte"><li>Unten in Safari auf <b>Teilen</b> tippen.</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li>Die App <b>Gym</b> von dort öffnen und den Plan einfügen.</li></ol><p class="hinweis">Safari und die App speichern getrennt. Trage deshalb nur in der App ein.</p><button type="button" class="gy-link" id="trotzdem">Trotzdem im Browser öffnen</button></div>`;return;}
+  if(!S.plan){KR.innerHTML=`<div class="tk"><h3>Gym</h3><p style="margin-top:0">Am Mac im Dashboard: Reiter „Gym“ → „Handy“ → <b>Fürs Handy kopieren</b>. Dann hier:</p>${einfuegenHtml()}<p class="hinweis" id="offline"></p></div>`;offlineZeigen();return;}
+  const v=VL[gy.tag],kurz=new Set(S.plan.kuerzen[gy.tag]||[]),da=u=>gy.u[u.id].saetze.some(s=>s.wdh>0);
+  const termin=S.plan.termine.find(e=>e.datum===gy.datum&&e.tag===gy.tag&&e.notiz),us=v.uebungen.filter(u=>!(gyKnapp&&kurz.has(u.name)&&!da(u)));
+  const eig=S.eigene.filter(hatSaetze).sort((a,b)=>a.datum<b.datum?1:-1),hier=S.eigene.some(e=>e.datum===gy.datum&&e.tag===gy.tag&&hatSaetze(e));
+  KR.innerHTML=`<div class="tk"><div class="gy-kopf"><div class="gy-tage" role="group" aria-label="Gym-Tag">${GYTAGE.map(t=>`<button type="button" data-tag="${t}" class="${t===gy.tag?"an":""}" aria-pressed="${t===gy.tag}">Tag ${t}</button>`).join("")}</div>
+    <input type="date" class="gy-feld" id="datum" aria-label="Datum" value="${gy.datum}" max="${heute()}">${kurz.size?`<button type="button" class="kb" id="knapp" aria-pressed="${gyKnapp}">${gyKnapp?"✓ ":""}Wenig Zeit</button>`:""}</div>
+    <div style="font-size:24px;font-weight:600;margin-top:12px;line-height:1.2">${esc(v.titel.replace(/^Tag \d+ · /,""))}</div>
+    ${gyKnapp?`<div class="hinweis">Ausgeblendet: ${[...kurz].map(esc).join(", ")}</div>`:""}
+    ${termin?`<div class="hinweis">Notiz im Kalender: ${esc(termin.notiz)}</div>`:""}
+    ${v.aufwaermen?`<div class="hinweis">Aufwärmen: ${esc(v.aufwaermen)}</div>`:""}</div>
+  <div class="gy-liste">${us.map(u=>`<div class="tk gy-u" data-gu="${u.id}">${uebungHtml(u)}</div>`).join("")}</div>
+  <div class="tk" style="margin-top:14px"><h3>Wie war's?</h3><div class="gy-gef">${EMO.map((m,i)=>`<button type="button" data-gg="${i+1}" class="${gy.gefuehl===i+1?"an":""}" aria-label="Gefühl ${i+1} von 5" aria-pressed="${gy.gefuehl===i+1}">${m}</button>`).join("")}</div>
+    <textarea class="gy-feld" id="notiz" maxlength="2000" style="margin-top:10px" placeholder="Technik, Muskelkater, was du ändern willst" aria-label="Notiz zum Training">${esc(gy.notiz)}</textarea>
+    ${hier?`<button type="button" class="gy-link" id="weg">Dieses Training vom Handy entfernen</button>`:""}</div>
+  ${eig.length?`<div class="tk"><h3>Trainings auf diesem Handy</h3><ul class="liste">${eig.map(e=>`<li><div>${esc(dk(e.datum))} · Tag ${esc(e.tag)}<div class="ziel">${alsEinheit(e).uebungen.length} Übungen · ${offen(e)?"noch nicht übertragen":"übertragen"}</div></div><button type="button" class="kb" data-auf="${e.datum}|${e.tag}"${VL[e.tag]?"":" disabled"}>Öffnen</button></li>`).join("")}</ul></div>`:""}
+  <details class="tk" id="daten"${datenAuf?" open":""}><summary class="lz">Abgleich mit dem Mac</summary><p class="lz" id="daten-info">Plan vom ${S.plan.stand?esc(new Date(S.plan.stand).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})):"—"}. Neu einfügen, wenn du am Mac Plan, Werte oder „Nächstes Mal“ geändert hast. Nicht Übertragenes bleibt dabei erhalten.</p>${einfuegenHtml()}<p class="hinweis" id="offline"></p></details>
+  <div class="gy-sichern"><div class="lz" id="gy-stand" aria-live="polite"></div><button type="button" class="kb voll" id="uebertragen">Übertragen</button></div>`;
+  gyStand();offlineZeigen();}
+function offlineZeigen(){const el=KR.querySelector("#offline");if(el)el.textContent=offlineBereit?"✓ Funktioniert ohne Internet.":"Offline noch nicht bereit. Einmal mit Internet öffnen und kurz warten.";}
+
+KR.addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
+  if(satzKlick(d))return;
+  if(d.tag){gyLaden(gy.datum,d.tag);zeichnen();}
+  else if(d.auf){const [x,t]=d.auf.split("|");gyLaden(x,t);zeichnen();scrollTo(0,0);}
+  else if(d.gg){gy.gefuehl=gy.gefuehl===+d.gg?null:+d.gg;geaendert();KR.querySelectorAll("[data-gg]").forEach(x=>{const an=+x.dataset.gg===gy.gefuehl;x.classList.toggle("an",an);x.setAttribute("aria-pressed",an);});gyStand();}
+  else if(b.id==="knapp"){gyKnapp=!gyKnapp;zeichnen();}
+  else if(b.id==="trotzdem"){trotzdem=true;zeichnen();}
+  else if(b.id==="uebertragen")uebertragen();
+  else if(b.id==="teilen"){try{await navigator.share({text:letzterText});kopiertMerken();gyStand();}catch(e){}}
+  else if(b.id==="plan-einfuegen"){const f=KR.querySelector("#plan-text"),z=KR.querySelector("#plan-fehler");let t;
+    try{t=await navigator.clipboard.readText();}catch(e){f.focus();z.textContent="Bitte lange ins Feld tippen und „Einsetzen“ wählen.";return;}
+    z.textContent=planEinfuegen(t);}
+  else if(b.id==="weg"){if(!confirm(offen(gy)?"Dieses Training ist noch nicht übertragen. Endgültig vom Handy entfernen?":"Dieses Training vom Handy entfernen? Am Mac bleibt es."))return;
+    S.eigene=S.eigene.filter(e=>!(e.datum===gy.datum&&e.tag===gy.tag));sichern();aufbereiten();gyLaden(gy.datum,gy.tag);zeichnen();scrollTo(0,0);}});
+KR.addEventListener("input",ev=>{const t=ev.target;if(satzEingabe(t))return;
+  if(t.id==="notiz"){gy.notiz=t.value;geaendert();gyStand();}
+  else if(t.id==="plan-text"&&t.value.trim())KR.querySelector("#plan-fehler").textContent=planEinfuegen(t.value);});
+KR.addEventListener("change",ev=>{const t=ev.target;if(satzFertig(t))return;
+  if(t.id==="datum"&&t.value&&t.value<=heute()){gyLaden(t.value,gy.tag);zeichnen();}});
+KR.addEventListener("toggle",ev=>{if(ev.target.id==="daten")datenAuf=ev.target.open;},true);
+// Morgens wieder geöffnet, während noch das Training von gestern offen ist: auf heute springen.
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||!gy||!S.plan||gy.datum===heute())return;
+  if(Date.now()-Date.parse(gy.geaendert||0)>3*36e5){gyStart();zeichnen();}});
+
+laden();if(S.plan)gyStart();zeichnen();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.ready.then(()=>{offlineBereit=true;offlineZeigen();});}
+</script>
+</body>
+</html>
